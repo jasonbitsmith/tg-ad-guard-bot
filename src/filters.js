@@ -127,6 +127,9 @@ export function classify(msg, keywords, isNew = false, domainPolicy = {}) {
   const commerceCardPitch = /(?:新\s*卡头|卡头|(?:电商|跨境)\s*(?:ai\s*)?专用卡|(?:电商|跨境).{0,12}(?:收款卡|支付卡|专用卡))/.test(body);
   const commercePlatforms = [...new Set((body.match(/(?:希音|shein|亚马逊|amazon|速卖通|aliexpress|ebay|temu|tiktok\s*shop|shopify)/g) || []).map(normalize))];
   const caution = /(?:警惕|谨防|骗局|诈骗|不要转账|别转账|风险|反诈)/.test(body);
+  // Explicit card-source solicitation; VISA or 卡段 alone is ordinary discussion.
+  const cardSegmentPitch = /(?:新卡段|卡段新|新卡头)/.test(compact) && /万能/.test(compact) && /visa卡/i.test(compact) && /(?:来聊|私聊|联系我|加我)/.test(compact) && !caution && !/[?？]/.test(body);
+
   // Contract "call" channels forward their posts into groups: a profit
   // screenshot, a chart and a short target such as "#SNDK 12%-14%📈", from a
   // channel like "King的幣圈合約交易軌跡". The channel name gives it away, so a
@@ -220,6 +223,7 @@ export function classify(msg, keywords, isNew = false, domainPolicy = {}) {
   if (callChannelForward) add(7, `转发自合约喊单频道：${forwardChannel.title || forwardChannel.username || ''}`);
   else if (cryptoChannelForward) add(3, `转发自币圈频道：${forwardChannel.title || forwardChannel.username || ''}`);
   if (contractCallPitch && !callChannelForward) add(7, '图片带合约收益和 VIP 引流');
+  if (cardSegmentPitch) add(7, '新卡段万能卡附私聊招揽');
   if (commerceCardPitch && commercePlatforms.length) add(4, `跨境电商专用卡推销：${commercePlatforms.slice(0, 4).join('、')}`);
   if (illegalGoodsPitch) add(7, counterfeitCash ? '包含假钞/假币售卖引流' : '包含色情服务引流');
   if (doxxPitch) add(7, '包含开盒/查档（个人信息查询）引流');
@@ -230,7 +234,7 @@ export function classify(msg, keywords, isNew = false, domainPolicy = {}) {
   if (caution && !contact && !invitation) { score = Math.max(0, score - 3); reasons.push('存在风险提醒语境，降低置信度'); }
   // These are the confirmed campaign templates chosen for immediate removal
   // from the group.
-  const permanentBan = (recruitmentSlogan && dailyIncome) || paidPhotoRecruitment || douyinRecruitment || accountSupplyPitch || accountSalePitch || photoGigPitch || phonePhotoGigPitch || profileContactPitch || moneyLaunderingPitch || cityGroupLure || earnHandlePitch || investmentLeadPitch || codeMoneyPitch || resalePitch || cryptoChartPitch || callChannelForward || contractCallPitch || contactCardAd || illegalGoodsPitch || doxxPitch;
+  const permanentBan = (recruitmentSlogan && dailyIncome) || paidPhotoRecruitment || douyinRecruitment || accountSupplyPitch || accountSalePitch || photoGigPitch || phonePhotoGigPitch || profileContactPitch || moneyLaunderingPitch || cityGroupLure || earnHandlePitch || investmentLeadPitch || codeMoneyPitch || resalePitch || cryptoChartPitch || callChannelForward || contractCallPitch || contactCardAd || illegalGoodsPitch || doxxPitch || cardSegmentPitch;
   return { score, reasons, hits, deleteOnKeyword: hits.length > 0, domains, blockedDomains, hasLink, contact: contact || contactCard, contactCard, permanentBan, level: score >= 7 ? 'high' : score >= 4 ? 'medium' : score > 0 ? 'low' : 'clean' };
 }
 
